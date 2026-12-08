@@ -70,6 +70,10 @@ public class GuideService {
         return pitchRepository.save(pitch);
     }
 
+    public List<Crag> getAllCrags() {
+        return cragRepository.findAll();
+    }
+
     public Crag getCrag(Long id) {
         return cragRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Crag-ul cu id " + id + " nu exista"));

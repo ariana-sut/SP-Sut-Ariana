@@ -51,4 +51,24 @@ public class GuideController {
     public Pitch addPitch(@PathVariable Long routeId, @Valid @RequestBody Pitch pitch) {
         return service.addPitch(routeId, pitch);
     }
+
+    @GetMapping("/crags")
+    public List<Crag> getAllCrags() {
+        return service.getAllCrags();
+    }
+
+    @GetMapping("/crags/{cragId}")
+    public Crag getCrag(@PathVariable Long cragId) {
+        return service.getCrag(cragId);
+    }
+
+    @GetMapping("/routes/{routeId}")
+    public Route getRoute(@PathVariable Long routeId) {
+        return service.getRoute(routeId);
+    }
+
+    @GetMapping("/pitches/{pitchId}")
+    public Pitch getPitch(@PathVariable Long pitchId) {
+        return service.getPitch(pitchId);
+    }
 }
