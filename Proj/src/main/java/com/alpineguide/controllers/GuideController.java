@@ -105,6 +105,33 @@ public class GuideController {
         return service.getPitch(pitchId);
     }
 
+    @GetMapping("/crags/search")
+    public List<Crag> searchCrags(@RequestParam(name = "q", required = false) String q) {
+        return service.searchCrags(q);
+    }
+
+    @GetMapping("/routes/search")
+    public List<RouteInfo> searchRoutes(
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "minGrade", required = false) Integer minGrade,
+            @RequestParam(name = "maxGrade", required = false) Integer maxGrade,
+            @RequestParam(name = "minLength", required = false) Double minLength,
+            @RequestParam(name = "sortBy", required = false) String sortBy) {
+        return service.searchRoutes(q, minGrade, maxGrade, minLength, sortBy);
+    }
+
+    @GetMapping("/pitches/search")
+    public List<PitchView> searchPitches(
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "minGrade", required = false) Integer minGrade,
+            @RequestParam(name = "maxGrade", required = false) Integer maxGrade,
+            @RequestParam(name = "minLength", required = false) Double minLength,
+            @RequestParam(name = "maxLength", required = false) Double maxLength,
+            @RequestParam(name = "sortBy", required = false) String sortBy,
+            @RequestParam(name = "limit", required = false) Integer limit) {
+        return service.searchPitches(q, minGrade, maxGrade, minLength, maxLength, sortBy, limit);
+    }
+
     @GetMapping("/crags/{cragId}/summary")
     public CragSummary summarizeCrag(@PathVariable Long cragId) {
         return service.summarizeCrag(cragId);

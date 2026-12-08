@@ -138,6 +138,77 @@ public class GuideService {
     }
 
     @Transactional(readOnly = true)
+    public List<Crag> searchCrags(String q) {
+        if (q == null || q.isBlank()) {
+            return cragRepository.findAll();
+        }
+        final String s = q.trim().toLowerCase();
+        return cragRepository.findAll().stream()
+                .filter(c -> contains(c.getName(), s)
+                        || contains(c.getMassif(), s)
+                        || contains(c.getCountry(), s))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<RouteInfo> searchRoutes(String q, Integer minGrade, Integer maxGrade,
+                                        Double minLength, String sortBy) {
+        final String s = q == null ? "" : q.trim().toLowerCase();
+
+        Comparator<RouteInfo> comparator;
+        if ("grade".equals(sortBy)) {
+            comparator = Comparator.comparingInt((RouteInfo r) -> r.maxGrade() == null ? 0 : r.maxGrade()).reversed();
+        } else if ("length".equals(sortBy)) {
+            comparator = Comparator.comparingDouble((RouteInfo r) -> r.totalLengthMeters()).reversed();
+        } else {
+            comparator = Comparator.comparing((RouteInfo r) -> r.routeName().toLowerCase());
+        }
+
+        return routeRepository.findAll().stream()
+                .map(this::toRouteInfo)
+                .filter(r -> s.isEmpty()
+                        || contains(r.routeName(), s)
+                        || contains(r.openedBy(), s)
+                        || contains(r.cragName(), s))
+                .filter(r -> minGrade == null || (r.maxGrade() != null && r.maxGrade() >= minGrade))
+                .filter(r -> maxGrade == null || (r.maxGrade() != null && r.maxGrade() <= maxGrade))
+                .filter(r -> minLength == null || r.totalLengthMeters() >= minLength)
+                .sorted(comparator)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PitchView> searchPitches(String q, Integer minGrade, Integer maxGrade,
+                                         Double minLength, Double maxLength,
+                                         String sortBy, Integer limit) {
+        final String s = q == null ? "" : q.trim().toLowerCase();
+
+        Comparator<PitchView> byGrade = Comparator
+                .comparingInt((PitchView v) -> v.grade() == null ? 0 : v.grade()).reversed();
+        Comparator<PitchView> byLength = Comparator
+                .comparingDouble((PitchView v) -> v.lengthMeters() == null ? 0 : v.lengthMeters()).reversed();
+        Comparator<PitchView> comparator = "length".equals(sortBy) ? byLength : byGrade.thenComparing(byLength);
+
+        List<PitchView> result = pitchRepository.findAll().stream()
+                .filter(p -> s.isEmpty()
+                        || contains(p.getDescription(), s)
+                        || contains(p.getRoute().getName(), s)
+                        || contains(p.getRoute().getCrag().getName(), s))
+                .filter(p -> minGrade == null || (p.getGrade() != null && p.getGrade() >= minGrade))
+                .filter(p -> maxGrade == null || (p.getGrade() != null && p.getGrade() <= maxGrade))
+                .filter(p -> minLength == null || (p.getLengthMeters() != null && p.getLengthMeters() >= minLength))
+                .filter(p -> maxLength == null || (p.getLengthMeters() != null && p.getLengthMeters() <= maxLength))
+                .map(this::toPitchView)
+                .sorted(comparator)
+                .toList();
+
+        if (limit != null && limit > 0 && limit < result.size()) {
+            return new ArrayList<>(result.subList(0, limit));
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
     public RouteSummary summarizeRoute(Long routeId) {
         Route route = getRoute(routeId);
         List<Pitch> pitches = route.getPitches();
