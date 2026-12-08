@@ -71,4 +71,14 @@ public class GuideController {
     public Pitch getPitch(@PathVariable Long pitchId) {
         return service.getPitch(pitchId);
     }
+
+    @GetMapping("/crags/{cragId}/summary")
+    public CragSummary summarizeCrag(@PathVariable Long cragId) {
+        return service.summarizeCrag(cragId);
+    }
+
+    @GetMapping("/routes/{routeId}/summary")
+    public RouteSummary summarizeRoute(@PathVariable Long routeId) {
+        return service.summarizeRoute(routeId);
+    }
 }

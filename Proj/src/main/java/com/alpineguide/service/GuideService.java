@@ -88,4 +88,96 @@ public class GuideService {
         return pitchRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Pitch-ul cu id " + id + " nu exista"));
     }
+
+    @Transactional(readOnly = true)
+    public RouteSummary summarizeRoute(Long routeId) {
+        Route route = getRoute(routeId);
+        List<Pitch> pitches = route.getPitches();
+        Pitch hardest = hardestOf(pitches);
+        return new RouteSummary(
+                route.getId(),
+                route.getName(),
+                pitches.size(),
+                totalLength(pitches),
+                hardest == null ? null : hardest.getGrade(),
+                averageGrade(pitches),
+                hardest);
+    }
+
+    @Transactional(readOnly = true)
+    public CragSummary summarizeCrag(Long cragId) {
+        Crag crag = getCrag(cragId);
+        List<Pitch> pitches = crag.getRoutes().stream()
+                .flatMap(r -> r.getPitches().stream())
+                .toList();
+        Pitch hardest = hardestOf(pitches);
+        return new CragSummary(
+                crag.getId(),
+                crag.getName(),
+                crag.getRoutes().size(),
+                pitches.size(),
+                totalLength(pitches),
+                hardest == null ? null : hardest.getGrade(),
+                averageGrade(pitches),
+                hardest == null ? null : hardest.getRoute().getName());
+    }
+
+    private boolean contains(String value, String needle) {
+        return value != null && value.toLowerCase().contains(needle);
+    }
+
+    private RouteInfo toRouteInfo(Route r) {
+        List<Pitch> pitches = r.getPitches();
+        Pitch hardest = hardestOf(pitches);
+        Crag crag = r.getCrag();
+        return new RouteInfo(
+                r.getId(),
+                r.getName(),
+                r.getOpenedBy(),
+                r.getYearOpened(),
+                crag.getId(),
+                crag.getName(),
+                pitches.size(),
+                totalLength(pitches),
+                hardest == null ? null : hardest.getGrade(),
+                averageGrade(pitches));
+    }
+
+    private PitchView toPitchView(Pitch p) {
+        Route route = p.getRoute();
+        Crag crag = route.getCrag();
+        return new PitchView(
+                p.getId(),
+                p.getPitchNumber(),
+                p.getDescription(),
+                p.getImageUrl(),
+                p.getGrade(),
+                p.getLengthMeters(),
+                route.getId(),
+                route.getName(),
+                crag.getId(),
+                crag.getName());
+    }
+
+    private double totalLength(List<Pitch> pitches) {
+        return pitches.stream()
+                .filter(p -> p.getLengthMeters() != null)
+                .mapToDouble(Pitch::getLengthMeters)
+                .sum();
+    }
+
+    private Pitch hardestOf(List<Pitch> pitches) {
+        return pitches.stream()
+                .filter(p -> p.getGrade() != null)
+                .max(Comparator.comparingInt(Pitch::getGrade))
+                .orElse(null);
+    }
+
+    private Double averageGrade(List<Pitch> pitches) {
+        OptionalDouble avg = pitches.stream()
+                .filter(p -> p.getGrade() != null)
+                .mapToInt(Pitch::getGrade)
+                .average();
+        return avg.isPresent() ? Double.valueOf(Math.round(avg.getAsDouble() * 100.0) / 100.0) : null;
+    }
 }
