@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>AlpineGuide</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1000px; margin: 20px auto; padding: 0 12px; background: #f4f6f8; color: #222; }
+        h1 { color: #1f4e79; }
+        fieldset { background: #fff; border: 1px solid #ccc; margin-bottom: 12px; padding: 10px; }
+        input, select { margin: 3px; padding: 4px; }
+        button { cursor: pointer; margin: 2px 4px; }
+        details { margin-left: 18px; margin-top: 4px; }
+        #tree > details { margin-left: 0; }
+        #msg { color: #b00020; margin-bottom: 8px; }
+        table { border-collapse: collapse; background: #fff; margin-top: 6px; }
+        th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; }
+        th { background: #e3ecf5; }
+        .bar { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+        .bar span { width: 18px; text-align: right; }
+        .bar i { display: block; height: 12px; background: #1f4e79; }
+        .cards { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+        .card { background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 10px 16px; min-width: 130px; text-align: center; }
+        .card b { display: block; font-size: 22px; color: #1f4e79; }
+        .card small { color: #555; }
+    </style>
+</head>
+<body>
+<h1>AlpineGuide</h1>
+<div id="msg"></div>
+
+<fieldset>
+    <legend>Statistici generale</legend>
+    <button onclick="loadStats()">Arata statistici</button>
+    <button onclick="topPitches()">Top 5 cele mai grele pitch-uri</button>
+    <div id="stats"></div>
+</fieldset>
+
+<fieldset>
+    <legend>Adauga crag</legend>
+    <input id="cragName" placeholder="Nume">
+    <input id="cragMassif" placeholder="Masiv">
+    <input id="cragCountry" placeholder="Tara">
+    <button onclick="addCrag()">Adauga</button>
+</fieldset>
+
+<fieldset>
+    <legend>Adauga traseu</legend>
+    <select id="routeCrag"></select>
+    <input id="routeName" placeholder="Nume traseu">
+    <input id="routeOpenedBy" placeholder="Deschizator">
+    <input id="routeYear" type="number" placeholder="An">
+    <button onclick="addRoute()">Adauga</button>
+</fieldset>
+
+<fieldset>
+    <legend>Adauga pitch</legend>
+    <select id="pitchRoute"></select>
+    <input id="pitchNumber" type="number" placeholder="Nr. (optional)" style="width:110px">
+    <input id="pitchDesc" placeholder="Description">
+    <input id="pitchImage" placeholder="Route Image (URL)">
+    <input id="pitchGrade" type="number" min="1" max="10" placeholder="Grade 1-10" style="width:100px">
+    <input id="pitchLength" type="number" placeholder="Length (m)" style="width:100px">
+    <button onclick="addPitch()">Adauga</button>
+</fieldset>
+
+<fieldset>
+    <legend>Cauta trasee</legend>
+    <input id="rq" placeholder="Text (nume, deschizator, crag)">
+    <input id="rMinGrade" type="number" placeholder="Grad max. minim" style="width:120px">
+    <input id="rMaxGrade" type="number" placeholder="Grad max. maxim" style="width:120px">
+    <input id="rMinLen" type="number" placeholder="Lungime min. (m)" style="width:120px">
+    <select id="rSort">
+        <option value="">Sorteaza: nume</option>
+        <option value="grade">Sorteaza: grad</option>
+        <option value="length">Sorteaza: lungime</option>
+    </select>
+    <button onclick="searchRoutes()">Cauta</button>
+    <div id="routeResults"></div>
+</fieldset>
+
+<fieldset>
+    <legend>Cauta pitch-uri</legend>
+    <input id="pq" placeholder="Text (descriere, traseu, crag)">
+    <input id="pMinGrade" type="number" placeholder="Grad min." style="width:90px">
+    <input id="pMaxGrade" type="number" placeholder="Grad max." style="width:90px">
+    <input id="pMinLen" type="number" placeholder="Lung. min." style="width:90px">
+    <input id="pMaxLen" type="number" placeholder="Lung. max." style="width:90px">
+    <select id="pSort">
+        <option value="grade">Sorteaza: grad</option>
+        <option value="length">Sorteaza: lungime</option>
+    </select>
+    <input id="pLimit" type="number" placeholder="Limita" style="width:70px">
+    <button onclick="searchPitches()">Cauta</button>
+    <div id="pitchResults"></div>
+</fieldset>
+
+<h2>Arbore</h2>
+<div>
+    Filtreaza crag-uri: <input id="treeFilter" placeholder="nume, masiv sau tara">
+    <button onclick="loadTree()">Filtreaza</button>
+    <button onclick="$('treeFilter').value=''; loadTree()">Reseteaza</button>
+</div>
+<div id="tree"></div>
+
+<h2>Summary</h2>
+<div id="summary">Apasa pe un buton Summary din arbore.</div>
+
+<script>
+    const $ = id => document.getElementById(id);
+    const store = {crags: {}, routes: {}, pitches: {}};
+
+    function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, c =>
+            ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    }
+
+    function num(v) {
+        if (v === null || v === undefined) return null;
+        v = String(v).trim();
+        return v === '' ? null : Number(v);
+    }
+
+    function val(id) {
+        return $(id).value.trim();
+    }
+
+    function qs(params) {
+        const p = new URLSearchParams();
+        Object.entries(params).forEach(([k, v]) => {
+            if (v !== '' && v !== null && v !== undefined) p.append(k, v);
+        });
+        const s = p.toString();
+        return s ? '?' + s : '';
+    }
+
+    async function call(url, method = 'GET', body) {
+        const options = {method, headers: {'Content-Type': 'application/json'}};
+        if (body !== undefined) options.body = JSON.stringify(body);
+        const res = await fetch('/api' + url, options);
+        const data = res.status === 204 ? null : await res.json().catch(() => null);
+        if (!res.ok) throw new Error(JSON.stringify(data));
+        return data;
+    }
+
+    async function run(action) {
+        try {
+            $('msg').textContent = '';
+            await action();
+        } catch (e) {
+            $('msg').textContent = 'Eroare: ' + e.message;
+        }
+    }
+
+    function table(headers, rows) {
+        if (rows.length === 0) return '<p>Nu exista rezultate.</p>';
+        return '<table><tr>' + headers.map(h => `<th>${esc(h)}</th>`).join('') + '</tr>'
+            + rows.map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('')
+            + '</table>';
+    }
+
+    // ---------- ADD ----------
+
+    function addCrag() {
+        run(async () => {
+            await call('/crags', 'POST', {
+                name: val('cragName'), massif: val('cragMassif'), country: val('cragCountry')
+            });
+            await loadTree();
+        });
+    }
+
+    function addRoute() {
+        run(async () => {
+            await call(`/crags/${$('routeCrag').value}/routes`, 'POST', {
+                name: val('routeName'), openedBy: val('routeOpenedBy'), yearOpened: num($('routeYear').value)
+            });
+            await loadTree();
+        });
+    }
+
+    function addPitch() {
+        run(async () => {
+            await call(`/routes/${$('pitchRoute').value}/pitches`, 'POST', {
+                pitchNumber: num($('pitchNumber').value),
+                description: val('pitchDesc'),
+                imageUrl: val('pitchImage'),
+                grade: num($('pitchGrade').value),
+                lengthMeters: num($('pitchLength').value)
+            });
+            await loadTree();
+        });
+    }
+
+    // ---------- EDIT ----------
+
+    function editCrag(id) {
+        run(async () => {
+            const c = store.crags[id];
+            const name = prompt('Nume:', c.name); if (name === null) return;
+            const massif = prompt('Masiv:', c.massif ?? ''); if (massif === null) return;
+            const country = prompt('Tara:', c.country ?? ''); if (country === null) return;
+            await call(`/crags/${id}`, 'PUT', {name: name.trim(), massif: massif.trim(), country: country.trim()});
+            await loadTree();
+        });
+    }
+
+    function editRoute(id) {
+        run(async () => {
+            const r = store.routes[id];
+            const name = prompt('Nume traseu:', r.name); if (name === null) return;
+            const openedBy = prompt('Deschizator:', r.openedBy ?? ''); if (openedBy === null) return;
+            const year = prompt('An:', r.yearOpened ?? ''); if (year === null) return;
+            await call(`/routes/${id}`, 'PUT', {name: name.trim(), openedBy: openedBy.trim(), yearOpened: num(year)});
+            await loadTree();
+        });
+    }
+
+    function editPitch(id) {
+        run(async () => {
+            const p = store.pitches[id];
+            const number = prompt('Numar pitch:', p.pitchNumber ?? ''); if (number === null) return;
+            const description = prompt('Description:', p.description ?? ''); if (description === null) return;
+            const image = prompt('Route Image (URL):', p.imageUrl ?? ''); if (image === null) return;
+            const grade = prompt('Grade (1-10):', p.grade ?? ''); if (grade === null) return;
+            const length = prompt('Length (m):', p.lengthMeters ?? ''); if (length === null) return;
+            await call(`/pitches/${id}`, 'PUT', {
+                pitchNumber: num(number),
+                description: description.trim(),
+                imageUrl: image.trim(),
+                grade: num(grade),
+                lengthMeters: num(length)
+            });
+            await loadTree();
+        });
+    }
+
+    // ---------- DELETE ----------
+
+    function deleteCrag(id) {
+        if (!confirm('Sigur stergi acest crag, cu toate traseele si pitch-urile lui?')) return;
+        run(async () => { await call(`/crags/${id}`, 'DELETE'); await loadTree(); });
+    }
+
+    function deleteRoute(id) {
+        if (!confirm('Sigur stergi acest traseu, cu toate pitch-urile lui?')) return;
+        run(async () => { await call(`/routes/${id}`, 'DELETE'); await loadTree(); });
+    }
+
+    function deletePitch(id) {
+        if (!confirm('Sigur stergi acest pitch?')) return;
+        run(async () => { await call(`/pitches/${id}`, 'DELETE'); await loadTree(); });
+    }
+
+    // ---------- SUMMARY / STATS ----------
+
+    function card(label, value) {
+        return `<div class="card"><b>${esc(value ?? '-')}</b><small>${esc(label)}</small></div>`;
+    }
+
+    function showSummary(type, id) {
+        run(async () => {
+            const s = await call(`/${type}/${id}/summary`);
+            let html;
+            if (type === 'routes') {
+                html = `<h3>Traseu: ${esc(s.routeName)}</h3><div class="cards">`
+                    + card('Pitch-uri', s.pitchCount)
+                    + card('Lungime totala (m)', s.totalLengthMeters)
+                    + card('Grad maxim', s.maxGrade)
+                    + card('Grad mediu', s.averageGrade)
+                    + '</div>';
+                if (s.hardestPitch) {
+                    html += `<p>Cel mai greu pitch: <b>${esc(s.hardestPitch.description)}</b> `
+                        + `(pitch ${esc(s.hardestPitch.pitchNumber)}, grad ${esc(s.hardestPitch.grade)}, `
+                        + `${esc(s.hardestPitch.lengthMeters)} m)</p>`;
+                }
+            } else {
+                html = `<h3>Crag: ${esc(s.cragName)}</h3><div class="cards">`
+                    + card('Trasee', s.routeCount)
+                    + card('Pitch-uri', s.pitchCount)
+                    + card('Lungime totala (m)', s.totalLengthMeters)
+                    + card('Grad maxim', s.maxGrade)
+                    + card('Grad mediu', s.averageGrade)
+                    + '</div>';
+                if (s.hardestRouteName) {
+                    html += `<p>Traseul cel mai greu: <b>${esc(s.hardestRouteName)}</b></p>`;
+                }
+            }
+            $('summary').innerHTML = html;
+        });
+    }
+
+    function loadStats() {
+        run(async () => {
+            const s = await call('/stats');
+            const max = Math.max(1, ...Object.values(s.gradeDistribution));
+            let html = `<p>Crag-uri: <b>${s.cragCount}</b> | Trasee: <b>${s.routeCount}</b> | `
+                + `Pitch-uri: <b>${s.pitchCount}</b> | Lungime totala: <b>${s.totalLengthMeters} m</b> | `
+                + `Grad maxim: <b>${s.maxGrade ?? '-'}</b> | Grad mediu: <b>${s.averageGrade ?? '-'}</b></p>`;
+            const h = s.hardestPitch;
+            if (h) {
+                html += `<p>Cel mai greu pitch: <b>${esc(h.description)}</b> (grad ${esc(h.grade)}, `
+                    + `${esc(h.lengthMeters)} m) - traseul ${esc(h.routeName)}, crag ${esc(h.cragName)}</p>`;
+            }
+            html += '<p>Distributia gradelor (numar de pitch-uri):</p>';
+            Object.entries(s.gradeDistribution).forEach(([g, n]) => {
+                html += `<div class="bar"><span>${g}</span><i style="width:${Math.round(n / max * 200)}px"></i><b>${n}</b></div>`;
+            });
+            $('stats').innerHTML = html;
+        });
+    }
+
+    function topPitches() {
+        run(async () => {
+            const list = await call('/pitches/search' + qs({sortBy: 'grade', limit: 5}));
+            $('stats').innerHTML = '<p>Top 5 cele mai grele pitch-uri:</p>' + pitchTable(list);
+        });
+    }
+
+    // ---------- SEARCH ----------
+
+    function pitchTable(list) {
+        return table(
+            ['Crag', 'Traseu', 'Pitch', 'Description', 'Grad', 'Lungime (m)'],
+            list.map(p => [p.cragName, p.routeName, p.pitchNumber, p.description, p.grade, p.lengthMeters]));
+    }
+
+    function searchRoutes() {
+        run(async () => {
+            const list = await call('/routes/search' + qs({
+                q: val('rq'), minGrade: val('rMinGrade'), maxGrade: val('rMaxGrade'),
+                minLength: val('rMinLen'), sortBy: $('rSort').value
+            }));
+            $('routeResults').innerHTML = table(
+                ['Crag', 'Traseu', 'Deschizator', 'An', 'Pitch-uri', 'Lungime (m)', 'Grad max', 'Grad mediu'],
+                list.map(r => [r.cragName, r.routeName, r.openedBy, r.yearOpened, r.pitchCount,
+                    r.totalLengthMeters, r.maxGrade, r.averageGrade]));
+        });
+    }
+
+    function searchPitches() {
+        run(async () => {
+            const list = await call('/pitches/search' + qs({
+                q: val('pq'), minGrade: val('pMinGrade'), maxGrade: val('pMaxGrade'),
+                minLength: val('pMinLen'), maxLength: val('pMaxLen'),
+                sortBy: $('pSort').value, limit: val('pLimit')
+            }));
+            $('pitchResults').innerHTML = pitchTable(list);
+        });
+    }
+
+    // ---------- TREE ----------
+
+    function loadTree() {
+        return run(async () => {
+            const all = await call('/crags');
+            fillSelects(all);
+            const filter = val('treeFilter');
+            const shown = filter ? await call('/crags/search' + qs({q: filter})) : all;
+            render(shown);
+        });
+    }
+
+    function fillSelects(crags) {
+        $('routeCrag').innerHTML = '';
+        $('pitchRoute').innerHTML = '';
+        crags.forEach(c => {
+            $('routeCrag').add(new Option(`${c.name} (#${c.id})`, c.id));
+            c.routes.forEach(r => {
+                $('pitchRoute').add(new Option(`${c.name} / ${r.name} (#${r.id})`, r.id));
+            });
+        });
+    }
+
+    function render(crags) {
+        store.crags = {};
+        store.routes = {};
+        store.pitches = {};
+        const tree = $('tree');
+        tree.innerHTML = '';
+        if (crags.length === 0) {
+            tree.textContent = 'Nu exista rezultate.';
+            return;
+        }
+
+        crags.forEach(c => {
+            store.crags[c.id] = c;
+
+            const cragEl = document.createElement('details');
+            cragEl.open = true;
+            cragEl.innerHTML = `<summary><b>${esc(c.name)}</b> - ${esc(c.massif)}, ${esc(c.country)}
+                <button onclick="event.preventDefault(); showSummary('crags', ${c.id})">Summary</button>
+                <button onclick="event.preventDefault(); editCrag(${c.id})">Edit</button>
+                <button onclick="event.preventDefault(); deleteCrag(${c.id})">Sterge</button></summary>`;
+
+            c.routes.forEach(r => {
+                store.routes[r.id] = r;
+
+                const routeEl = document.createElement('details');
+                routeEl.open = true;
+                routeEl.innerHTML = `<summary>${esc(r.name)} (${esc(r.openedBy)}, ${esc(r.yearOpened)})
+                    <button onclick="event.preventDefault(); showSummary('routes', ${r.id})">Summary</button>
+                    <button onclick="event.preventDefault(); editRoute(${r.id})">Edit</button>
+                    <button onclick="event.preventDefault(); deleteRoute(${r.id})">Sterge</button></summary>`;
+
+                const list = document.createElement('ul');
+                r.pitches.forEach(p => {
+                    store.pitches[p.id] = p;
+                    const li = document.createElement('li');
+                    const link = p.imageUrl
+                        ? ` <a href="${esc(p.imageUrl)}" target="_blank">[imagine]</a>` : '';
+                    li.innerHTML = `Pitch ${esc(p.pitchNumber)}: grad ${esc(p.grade)}/10, `
+                        + `${esc(p.lengthMeters)} m - ${esc(p.description)}${link}
+                        <button onclick="editPitch(${p.id})">Edit</button>
+                        <button onclick="deletePitch(${p.id})">Sterge</button>`;
+                    list.appendChild(li);
+                });
+                routeEl.appendChild(list);
+                cragEl.appendChild(routeEl);
+            });
+            tree.appendChild(cragEl);
+        });
+    }
+
+    loadTree();
+</script>
+</body>
+</html>
