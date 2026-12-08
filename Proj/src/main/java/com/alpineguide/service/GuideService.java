@@ -70,6 +70,54 @@ public class GuideService {
         return pitchRepository.save(pitch);
     }
 
+    @Transactional
+    public Crag updateCrag(Long id, Crag data) {
+        Crag crag = getCrag(id);
+        crag.setName(data.getName());
+        crag.setMassif(data.getMassif());
+        crag.setCountry(data.getCountry());
+        return cragRepository.save(crag);
+    }
+
+    @Transactional
+    public Route updateRoute(Long id, Route data) {
+        Route route = getRoute(id);
+        route.setName(data.getName());
+        route.setOpenedBy(data.getOpenedBy());
+        route.setYearOpened(data.getYearOpened());
+        return routeRepository.save(route);
+    }
+
+    @Transactional
+    public Pitch updatePitch(Long id, Pitch data) {
+        Pitch pitch = getPitch(id);
+        if (data.getPitchNumber() != null) {
+            pitch.setPitchNumber(data.getPitchNumber());
+        }
+        pitch.setDescription(data.getDescription());
+        pitch.setImageUrl(data.getImageUrl());
+        pitch.setGrade(data.getGrade());
+        pitch.setLengthMeters(data.getLengthMeters());
+        return pitchRepository.save(pitch);
+    }
+
+    @Transactional
+    public void deleteCrag(Long id) {
+        cragRepository.delete(getCrag(id));
+    }
+
+    @Transactional
+    public void deleteRoute(Long id) {
+        Route route = getRoute(id);
+        route.getCrag().getRoutes().remove(route);
+    }
+
+    @Transactional
+    public void deletePitch(Long id) {
+        Pitch pitch = getPitch(id);
+        pitch.getRoute().getPitches().remove(pitch);
+    }
+
     public List<Crag> getAllCrags() {
         return cragRepository.findAll();
     }

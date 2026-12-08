@@ -52,6 +52,39 @@ public class GuideController {
         return service.addPitch(routeId, pitch);
     }
 
+    @PutMapping("/crags/{cragId}")
+    public Crag updateCrag(@PathVariable Long cragId, @Valid @RequestBody Crag crag) {
+        return service.updateCrag(cragId, crag);
+    }
+
+    @PutMapping("/routes/{routeId}")
+    public Route updateRoute(@PathVariable Long routeId, @Valid @RequestBody Route route) {
+        return service.updateRoute(routeId, route);
+    }
+
+    @PutMapping("/pitches/{pitchId}")
+    public Pitch updatePitch(@PathVariable Long pitchId, @Valid @RequestBody Pitch pitch) {
+        return service.updatePitch(pitchId, pitch);
+    }
+
+    @DeleteMapping("/crags/{cragId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCrag(@PathVariable Long cragId) {
+        service.deleteCrag(cragId);
+    }
+
+    @DeleteMapping("/routes/{routeId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteRoute(@PathVariable Long routeId) {
+        service.deleteRoute(routeId);
+    }
+
+    @DeleteMapping("/pitches/{pitchId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletePitch(@PathVariable Long pitchId) {
+        service.deletePitch(pitchId);
+    }
+
     @GetMapping("/crags")
     public List<Crag> getAllCrags() {
         return service.getAllCrags();
