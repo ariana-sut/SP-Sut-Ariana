@@ -1,1 +1,68 @@
+AlpineGuide - Ghid de trasee de catarare alpina
+
+
+Descriere
+
+AlpineGuide este o aplicatie pentru documentarea traseelor de catarare alpina. Un catarator poate introduce zonele de catarare (crag-uri), traseele din fiecare zona si lungimile de coarda (pitch-uri) ale fiecarui traseu, impreuna cu detaliile lor. Datele sunt organizate sub forma de arbore.
+
+Structura de arbore
+
+Crag → Route → Pitch → [Description, Route Image, Grade (1-10), Length (m)]
+
+- Crag:  zona sau peretele de catarare (nume, masiv, tara)
+- Route: traseul de pe un crag (nume, deschizator, an)
+- Pitch: o lungime de coarda dintr-un traseu (numar de ordine)
+- Detalii pitch:
+    * Description - descrierea trecerii (text liber)
+    * Route Image - imagine cu schita traseului
+    * Grade       - dificultatea, pe o scala de la 1 la 10
+    * Length      - lungimea in metri
+
+Functionalitati principale
+
+1. ADD (adaugare)
+   - adaugarea unui crag nou (nume, masiv, tara)
+   - adaugarea unui traseu intr-un crag (nume, deschizator, an)
+   - adaugarea unui pitch intr-un traseu, cu Description, Route Image, Grade (1-10) si Length (m)
+
+2. VIEW (vizualizare)
+   - vizualizarea arborelui complet: toate crag-urile, cu traseele si
+     pitch-urile lor
+   - vizualizarea unui subarbore: un crag cu toate traseele lui, sau un
+     traseu cu toate pitch-urile lui
+   - vizualizarea detaliilor unui pitch
+
+3. SUMMARY (sumar)
+   - la nivel de traseu: lungime totala (suma pitch-urilor), grad maxim,
+     grad mediu, pitch-ul cel mai greu, numarul de pitch-uri
+   - la nivel de crag: numarul de trasee, lungimea totala, gradul maxim si
+     mediu, traseul cel mai greu
+
+Cerinte
+
+Proiectul respecta urmatoarele cerinte:
+
+- RESTful API folosind Spring Boot
+- baza de date: H2 (baza de date relationala, fara configurare)
+- interfata web simpla (HTML + JS care apeleaza API-ul, arbore expandabil)
+- functionalitati pentru gestionarea datelor de tip arbore:
+    <add>     - adaugare de crag-uri, trasee, pitch-uri si detaliile lor,
+                la orice nivel din arbore
+    <view>    - vizualizarea arborelui complet sau a unui subarbore
+                (de exemplu un traseu cu toate pitch-urile lui)
+    <summary> - la nivel de crag si de traseu: lungime totala, grad maxim,
+                grad mediu, pitch-ul cel mai greu, numarul de pitch-uri
+
+Endpoint-uri planificate
+
+POST /api/crags
+POST /api/crags/{cragId}/routes
+POST /api/routes/{routeId}/pitches
+GET  /api/crags                        (arborele complet)
+GET  /api/crags/{cragId}               (un crag cu subarborele lui)
+GET  /api/routes/{routeId}             (un traseu cu pitch-urile lui)
+GET  /api/crags/{cragId}/summary
+GET  /api/routes/{routeId}/summary
+
+
 
