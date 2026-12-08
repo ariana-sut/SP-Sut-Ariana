@@ -1,0 +1,54 @@
+package com.alpineguide.controllers;
+
+import com.alpineguide.dto.CragSummary;
+import com.alpineguide.dto.GlobalStats;
+import com.alpineguide.dto.PitchView;
+import com.alpineguide.dto.RouteInfo;
+import com.alpineguide.dto.RouteSummary;
+import com.alpineguide.model.Crag;
+import com.alpineguide.model.Pitch;
+import com.alpineguide.model.Route;
+import com.alpineguide.service.GuideService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api")
+public class GuideController {
+
+    private final GuideService service;
+
+    public GuideController(GuideService service) {
+        this.service = service;
+    }
+
+    @PostMapping("/crags")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Crag addCrag(@Valid @RequestBody Crag crag) {
+        return service.addCrag(crag);
+    }
+
+    @PostMapping("/crags/{cragId}/routes")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Route addRoute(@PathVariable Long cragId, @Valid @RequestBody Route route) {
+        return service.addRoute(cragId, route);
+    }
+
+    @PostMapping("/routes/{routeId}/pitches")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Pitch addPitch(@PathVariable Long routeId, @Valid @RequestBody Pitch pitch) {
+        return service.addPitch(routeId, pitch);
+    }
+}
