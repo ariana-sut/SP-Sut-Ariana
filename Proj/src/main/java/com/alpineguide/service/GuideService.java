@@ -241,6 +241,32 @@ public class GuideService {
                 hardest == null ? null : hardest.getRoute().getName());
     }
 
+    @Transactional(readOnly = true)
+    public GlobalStats globalStats() {
+        List<Pitch> pitches = pitchRepository.findAll();
+        Pitch hardest = hardestOf(pitches);
+
+        Map<Integer, Long> distribution = new TreeMap<>();
+        for (int g = 1; g <= 10; g++) {
+            distribution.put(g, 0L);
+        }
+        for (Pitch p : pitches) {
+            if (p.getGrade() != null) {
+                distribution.merge(p.getGrade(), 1L, Long::sum);
+            }
+        }
+
+        return new GlobalStats(
+                cragRepository.count(),
+                routeRepository.count(),
+                pitches.size(),
+                totalLength(pitches),
+                hardest == null ? null : hardest.getGrade(),
+                averageGrade(pitches),
+                hardest == null ? null : toPitchView(hardest),
+                distribution);
+    }
+
     private boolean contains(String value, String needle) {
         return value != null && value.toLowerCase().contains(needle);
     }

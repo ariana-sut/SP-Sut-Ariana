@@ -141,4 +141,9 @@ public class GuideController {
     public RouteSummary summarizeRoute(@PathVariable Long routeId) {
         return service.summarizeRoute(routeId);
     }
+
+    @GetMapping("/stats")
+    public GlobalStats globalStats() {
+        return service.globalStats();
+    }
 }
